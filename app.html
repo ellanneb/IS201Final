@@ -1,0 +1,748 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ballroom Formation Builder</title>
+
+    <style>
+        body {
+            background-color: #faf7f2;
+            font-family: Georgia, serif;
+            color: #51464d;
+            text-align: center;
+            margin: 25px;
+        }
+
+        h1 {
+            color: #78636f;
+            font-size: 38px;
+        }
+
+        h2, h3 {
+            color: #78636f;
+        }
+
+        a {
+            color: #78636f;
+        }
+
+        .header {
+            background-color: #eedce1;
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        .controls {
+            background-color: #dde5d8;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 850px;
+            border-radius: 12px;
+        }
+
+        button, select, input {
+            font-family: Georgia, serif;
+            font-size: 15px;
+            padding: 10px 15px;
+            margin: 5px;
+            border-radius: 7px;
+            border: 1px solid #78636f;
+        }
+
+        button {
+            background-color: #78636f;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #a67c8b;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        #floor {
+            position: relative;
+            width: 100%;
+            max-width: 850px;
+            aspect-ratio: 8 / 5;
+            margin: 15px auto;
+            background-color: #f0e5d5;
+            background-image:
+                linear-gradient(#d9c9b5 1px, transparent 1px),
+                linear-gradient(90deg, #d9c9b5 1px, transparent 1px);
+            background-size: 10% 10%;
+            border: 5px solid #78636f;
+            border-radius: 10px;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        .dancer {
+            position: absolute;
+            width: clamp(18px, 4vw, 32px);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 12px;
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 2px 5px #0003;
+            transition: left 0.8s ease, top 0.8s ease;
+        }
+
+        .dancer:active {
+            cursor: grabbing;
+        }
+
+        .girl {
+            background-color: #c78da3;
+        }
+
+        .boy {
+            background-color: #82977d;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 15px;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .choreography {
+            background-color: #eedce1;
+            max-width: 850px;
+            margin: 25px auto;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .instructions {
+            font-size: 14px;
+        }
+
+        #message {
+            min-height: 25px;
+        }
+
+        .saved-row {
+            margin: 8px;
+        }
+
+        .delete {
+            background-color: transparent;
+            color: #78636f;
+            padding: 7px 10px;
+        }
+
+        .delete:hover {
+            background-color: #fffdf9;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                margin: 12px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+
+            button {
+                font-size: 13px;
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+
+        <h1>Ballroom Formation Builder</h1>
+
+        <p>
+            Create formations, experiment with choreography,
+            and watch your dancers move across the floor.
+        </p>
+
+        <a href="scratch.html">Back to Ballroom Page</a> |
+        <a href="index.html">Home</a>
+
+    </div>
+
+    <div class="controls">
+
+        <label for="count">Number of couples:</label>
+
+        <select id="count" onchange="createDancers()">
+            <option value="2">2 couples</option>
+            <option value="4">4 couples</option>
+            <option value="6">6 couples</option>
+            <option value="8" selected>8 couples</option>
+        </select>
+
+        <h3>Formation Presets</h3>
+
+        <button onclick="setFormation('lines')">
+            Lines
+        </button>
+
+        <button onclick="setFormation('staggered')">
+            Staggered Lines
+        </button>
+
+        <button onclick="setFormation('circle')">
+            Circle
+        </button>
+
+        <button onclick="setFormation('diamond')">
+            Diamond
+        </button>
+
+        <button onclick="setFormation('doubleDiamond')">
+            Double Diamond
+        </button>
+
+        <button onclick="setFormation('diagonal')">
+            Diagonal
+        </button>
+
+        <button onclick="setFormation('v')">
+            V Formation
+        </button>
+
+        <button onclick="setFormation('x')">
+            X Formation
+        </button>
+
+        <button onclick="createDancers()">
+            Reset Floor
+        </button>
+
+    </div>
+
+    <p>Audience / Front of Floor</p>
+
+    <div id="floor"></div>
+
+    <div class="legend">
+
+        <span>
+            <span class="dot girl"></span>
+            Girls
+        </span>
+
+        <span>
+            <span class="dot boy"></span>
+            Boys
+        </span>
+
+    </div>
+
+    <p class="instructions">
+        Drag dancers to customize your formations.
+        Matching numbers represent dance partners.
+    </p>
+
+    <div class="choreography">
+
+        <h2>My Choreography</h2>
+
+        <p>
+            Save multiple formations and play them
+            in order to visualize your choreography.
+        </p>
+
+        <input id="formationName"
+               placeholder="Name your formation"
+               maxlength="40">
+
+        <button onclick="saveFormation()">
+            Save Formation
+        </button>
+
+        <div id="savedFormations"></div>
+
+        <h3>Formation Transitions</h3>
+
+        <label for="speed">Time between formations:</label>
+
+        <select id="speed">
+            <option value="1000">1 second</option>
+            <option value="2000" selected>2 seconds</option>
+            <option value="3000">3 seconds</option>
+            <option value="5000">5 seconds</option>
+        </select>
+
+        <br>
+
+        <button id="playButton" onclick="playChoreography()">
+            Play Choreography
+        </button>
+
+        <button onclick="stopChoreography()">
+            Stop
+        </button>
+
+        <button onclick="clearFormations()">
+            Clear Saved Formations
+        </button>
+
+        <p id="message"></p>
+
+    </div>
+
+    <script>
+
+        const floor = document.getElementById("floor");
+
+        let dancers = [];
+        let saved = [];
+        let playing = false;
+        let timer;
+
+        try {
+            saved = JSON.parse(
+                localStorage.getItem("ballroomFormations")
+            ) || [];
+        } catch {
+            saved = [];
+        }
+
+        function storeFormations() {
+
+            try {
+                localStorage.setItem(
+                    "ballroomFormations",
+                    JSON.stringify(saved)
+                );
+            } catch {
+                // Formations remain available during this session.
+            }
+        }
+
+        function createDancers() {
+
+            floor.innerHTML = "";
+            dancers = [];
+
+            let couples = Number(
+                document.getElementById("count").value
+            );
+
+            for (let i = 0; i < couples; i++) {
+
+                for (let j = 0; j < 2; j++) {
+
+                    let dancer = document.createElement("div");
+
+                    dancer.className =
+                        "dancer " + (j === 0 ? "girl" : "boy");
+
+                    dancer.textContent = i + 1;
+
+                    floor.appendChild(dancer);
+                    dancers.push(dancer);
+
+                    makeDraggable(dancer);
+                }
+            }
+
+            setFormation("lines");
+        }
+
+        function positionDancer(dancer, x, y) {
+
+            let marginX = dancer.offsetWidth /
+                2 / floor.clientWidth * 100;
+
+            let marginY = dancer.offsetHeight /
+                2 / floor.clientHeight * 100;
+
+            x = Math.max(marginX,
+                Math.min(100 - marginX, x));
+
+            y = Math.max(marginY,
+                Math.min(100 - marginY, y));
+
+            dancer.style.left = x + "%";
+            dancer.style.top = y + "%";
+        }
+
+        function setFormation(type) {
+
+            let n = dancers.length / 2;
+
+            for (let i = 0; i < n; i++) {
+
+                let x;
+                let y;
+
+                let t = i / Math.max(1, n - 1);
+
+                let angle = 2 * Math.PI * i / n;
+
+                if (type === "lines") {
+
+                    let columns = Math.ceil(n / 2);
+
+                    x = columns === 1 ? 50 :
+                        15 + (i % columns) *
+                        70 / (columns - 1);
+
+                    y = i < columns ? 30 : 70;
+                }
+
+                if (type === "staggered") {
+
+                    let columns = Math.ceil(n / 2);
+
+                    x = 12 + (i % columns) *
+                        60 / Math.max(1, columns - 1);
+
+                    if (i >= columns) {
+                        x += 12;
+                    }
+
+                    y = i < columns ? 30 : 70;
+                }
+
+                if (type === "circle") {
+
+                    x = 50 + 34 * Math.cos(angle);
+                    y = 50 + 35 * Math.sin(angle);
+                }
+
+                if (type === "diamond") {
+
+                    let scale = 1 /
+                        (Math.abs(Math.cos(angle)) +
+                         Math.abs(Math.sin(angle)));
+
+                    x = 50 + 36 * Math.cos(angle) * scale;
+                    y = 50 + 38 * Math.sin(angle) * scale;
+                }
+
+                if (type === "doubleDiamond") {
+
+                    let half = Math.ceil(n / 2);
+
+                    let group = i < half ? 0 : 1;
+
+                    let localIndex = i % half;
+
+                    let groupSize = group === 0 ?
+                        half : n - half;
+
+                    let a = 2 * Math.PI *
+                        localIndex / groupSize;
+
+                    let scale = 1 /
+                        (Math.abs(Math.cos(a)) +
+                         Math.abs(Math.sin(a)));
+
+                    x = (group === 0 ? 26 : 74) +
+                        18 * Math.cos(a) * scale;
+
+                    y = 50 + 30 * Math.sin(a) * scale;
+                }
+
+                if (type === "diagonal") {
+
+                    x = 12 + 76 * t;
+                    y = 12 + 76 * t;
+                }
+
+                if (type === "v") {
+
+                    x = 12 + 76 * t;
+
+                    y = 20 + 60 *
+                        (1 - Math.abs(2 * t - 1));
+                }
+
+                if (type === "x") {
+
+                    let half = Math.ceil(n / 2);
+
+                    let group = i < half ? 0 : 1;
+
+                    let groupSize = group === 0 ?
+                        half : n - half;
+
+                    let progress = groupSize === 1 ?
+                        0.2 :
+                        (i % half) / (groupSize - 1);
+
+                    x = 15 + 70 * progress;
+
+                    y = group === 0 ?
+                        15 + 70 * progress :
+                        85 - 70 * progress;
+                }
+
+                let gap = Math.max(
+                    2.5,
+                    (dancers[i * 2].offsetWidth + 4) /
+                    floor.clientWidth * 50
+                );
+
+                positionDancer(dancers[i * 2], x - gap, y);
+
+                positionDancer(dancers[i * 2 + 1], x + gap, y);
+            }
+        }
+
+        function makeDraggable(dancer) {
+
+            dancer.addEventListener("pointerdown", function(e) {
+
+                if (playing) return;
+
+                e.preventDefault();
+
+                dancer.setPointerCapture(e.pointerId);
+
+                dancer.style.transition = "none";
+                dancer.style.zIndex = "10";
+
+                dancer.onpointermove = function(event) {
+
+                    let rect = floor.getBoundingClientRect();
+
+                    let x = (event.clientX -
+                        rect.left - floor.clientLeft) /
+                        floor.clientWidth * 100;
+
+                    let y = (event.clientY -
+                        rect.top - floor.clientTop) /
+                        floor.clientHeight * 100;
+
+                    positionDancer(dancer, x, y);
+                };
+
+                dancer.onpointerup =
+                dancer.onpointercancel = function() {
+
+                    dancer.onpointermove = null;
+
+                    dancer.style.transition =
+                        "left 0.8s ease, top 0.8s ease";
+
+                    dancer.style.zIndex = "1";
+                };
+            });
+        }
+
+        function saveFormation() {
+
+            let name = document
+                .getElementById("formationName")
+                .value.trim();
+
+            if (!name) {
+
+                name = "Formation " + (saved.length + 1);
+            }
+
+            let positions = dancers.map(dancer => ({
+
+                x: parseFloat(dancer.style.left),
+                y: parseFloat(dancer.style.top)
+
+            }));
+
+            saved.push({
+
+                name: name,
+                couples: dancers.length / 2,
+                positions: positions
+
+            });
+
+            storeFormations();
+
+            document.getElementById("formationName").value = "";
+
+            document.getElementById("message").textContent =
+                name + " saved!";
+
+            displaySaved();
+        }
+
+        function displaySaved() {
+
+            let container =
+                document.getElementById("savedFormations");
+
+            container.innerHTML = "";
+
+            saved.forEach((formation, index) => {
+
+                let row = document.createElement("div");
+
+                row.className = "saved-row";
+
+                let button = document.createElement("button");
+
+                button.textContent =
+                    (index + 1) + ". " + formation.name;
+
+                button.onclick = function() {
+
+                    stopChoreography();
+                    loadFormation(index);
+                };
+
+                let remove = document.createElement("button");
+
+                remove.textContent = "Delete";
+                remove.className = "delete";
+
+                remove.onclick = function() {
+
+                    stopChoreography();
+
+                    saved.splice(index, 1);
+
+                    storeFormations();
+                    displaySaved();
+                };
+
+                row.appendChild(button);
+                row.appendChild(remove);
+                container.appendChild(row);
+            });
+        }
+
+        function loadFormation(index) {
+
+            let formation = saved[index];
+
+            if (!formation) return;
+
+            if (dancers.length !== formation.couples * 2) {
+
+                document.getElementById("count").value =
+                    formation.couples;
+
+                createDancers();
+            }
+
+            formation.positions.forEach((position, i) => {
+
+                positionDancer(
+                    dancers[i],
+                    position.x,
+                    position.y
+                );
+
+            });
+
+            document.getElementById("message").textContent =
+                "Showing: " + formation.name;
+        }
+
+        function playChoreography() {
+
+            if (saved.length < 2) {
+
+                document.getElementById("message").textContent =
+                    "Save at least two formations first.";
+
+                return;
+            }
+
+            stopChoreography();
+
+            playing = true;
+
+            document.getElementById("playButton").disabled = true;
+
+            let index = 0;
+
+            let speed = Number(
+                document.getElementById("speed").value
+            );
+
+            function nextFormation() {
+
+                if (!playing) return;
+
+                loadFormation(index);
+
+                index++;
+
+                if (index < saved.length) {
+
+                    timer = setTimeout(nextFormation, speed);
+
+                } else {
+
+                    timer = setTimeout(function() {
+
+                        stopChoreography();
+
+                        document.getElementById("message")
+                            .textContent = "Choreography complete!";
+
+                    }, speed);
+                }
+            }
+
+            nextFormation();
+        }
+
+        function stopChoreography() {
+
+            playing = false;
+
+            clearTimeout(timer);
+
+            document.getElementById("playButton").disabled = false;
+        }
+
+        function clearFormations() {
+
+            if (confirm("Delete all saved formations?")) {
+
+                stopChoreography();
+
+                saved = [];
+
+                storeFormations();
+                displaySaved();
+
+                document.getElementById("message").textContent =
+                    "Saved formations cleared.";
+            }
+        }
+
+        createDancers();
+        displaySaved();
+
+    </script>
+
+</body>
+</html>
